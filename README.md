@@ -1,4 +1,4 @@
-# Carrefour API Automation Challenge — QA Senior
+# API REST Automation
 
 Automação de testes de API REST para o desafio de **QA Senior**, cobrindo os endpoints de gestão de usuários (CRUD) com **Postman** e **Newman**, integrados a uma pipeline de CI com geração de relatórios.
 
