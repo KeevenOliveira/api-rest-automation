@@ -1,0 +1,54 @@
+name: API Tests (Newman)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  newman:
+    name: Run Postman collection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Newman and reporter
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: Run Postman collection (Newman)
+        id: newman
+        run: |
+          newman run "postman/collections/Carrefour API Automation Challenge.postman_collection.json" \
+            -e "postman/environments/ServeRest-API.postman_environment.json" \
+            --reporters cli,htmlextra \
+            --reporter-htmlextra-export "reports/newman-report.html" \
+            --reporter-htmlextra-darkTheme
+        continue-on-error: true
+
+      - name: Upload Newman report
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report
+          path: reports/
+          retention-days: 30
+
+      - name: Fail job if tests failed
+        if: steps.newman.outcome == 'failure'
+        run: exit 1

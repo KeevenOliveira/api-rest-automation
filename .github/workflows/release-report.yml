@@ -1,0 +1,65 @@
+name: Release (publish test report)
+
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-release:
+    name: Test and create release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Newman and reporter
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: Run Postman collection (Newman)
+        run: |
+          newman run "postman/collections/Carrefour API Automation Challenge.postman_collection.json" \
+            -e "postman/environments/ServeRest-API.postman_environment.json" \
+            --reporters cli,htmlextra \
+            --reporter-htmlextra-export "reports/newman-report.html" \
+            --reporter-htmlextra-darkTheme
+
+      - name: Zip report (HTML + assets)
+        run: zip -r reports.zip reports/
+
+      - name: Create GitHub Release with report
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Relatório de testes — ${{ github.ref_name }}"
+          body: |
+            ## Relatório de testes de API (Newman)
+
+            Os testes da collection **Carrefour API Automation Challenge** foram executados com sucesso.
+
+            Faça o download do **reports.zip** abaixo, extraia e abra `reports/newman-report.html` no navegador.
+
+            ### Executado em
+            - **Tag:** ${{ github.ref_name }}
+            - **Commit:** ${{ github.sha }}
+          files: reports.zip
+          draft: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

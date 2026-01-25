@@ -1,0 +1,457 @@
+{
+  "info": {
+    "_postman_id": "65faafee-2314-410c-a5bb-d821c0e790c5",
+    "name": "Carrefour API Automation Challenge",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "id": "c3c7a89a-4e15-4ca4-8e63-6a5d7c7cfd85",
+            "exec": [
+              "const status = pm.response.code;",
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"Status deve ser 200 ou 401\", () => {",
+              "  pm.expect(status).to.be.oneOf([200, 401]);",
+              "});",
+              "",
+              "if (status === 200) {",
+              "  pm.test(\"Mensagem de sucesso\", () => {",
+              "    pm.expect(json.message).to.eql(\"Login realizado com sucesso\");",
+              "  });",
+              "",
+              "  pm.test(\"Retorna authorization no formato Bearer\", () => {",
+              "    pm.expect(json.authorization).to.exist;",
+              "    pm.expect(json.authorization).to.be.a(\"string\");",
+              "    pm.expect(json.authorization.startsWith(\"Bearer \")).to.be.true;",
+              "  });",
+              "",
+              "  pm.environment.set(\"token\", json.authorization);",
+              "",
+              "  pm.environment.set(\"tokenCreatedAt\", Date.now().toString());",
+              "",
+              "  pm.test(\"Token parece JWT (3 partes separadas por ponto)\", () => {",
+              "    const tokenOnly = json.authorization.replace(\"Bearer \", \"\");",
+              "    const parts = tokenOnly.split(\".\");",
+              "    pm.expect(parts.length).to.eql(3);",
+              "  });",
+              "}",
+              "",
+              "if (status === 401) {",
+              "  pm.test(\"Mensagem de credenciais inválidas\", () => {",
+              "    pm.expect(json.message).to.eql(\"Email e/ou senha inválidos\");",
+              "  });",
+              "",
+              "  pm.environment.unset(\"token\");",
+              "  pm.environment.unset(\"tokenCreatedAt\");",
+              "}",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "id": "b901e297-bd90-4eb9-bd03-dbee349aaef2",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"beltrano@qa.com.br\",\n  \"password\": \"teste\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "create-users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "id": "f953ee11-c4ba-4cb6-8d88-d26a6d5cf9b4",
+            "exec": [
+              "pm.test(\"Criar usuário - Status 201\", () => {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"Retorna _id do usuário\", () => {",
+              "  pm.expect(json._id).to.exist;",
+              "  pm.expect(json._id).to.be.a(\"string\");",
+              "});",
+              "",
+              "pm.environment.set(\"userId\", json._id);",
+              "",
+              "if (json.email) {",
+              "  pm.environment.set(\"emailCriado\", json.email);",
+              "}",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "id": "071fb0f0-e8bf-4aac-a688-d1fcc5921b37",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"{{$randomFullName}}\",\n  \"email\": \"{{$randomEmail}}\",\n  \"password\": \"{{$randomPassword}}\",\n  \"administrador\": \"true\"\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/usuarios",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "usuarios"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "find-users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "id": "69e257d8-1385-4239-ae41-91067d8d3431",
+            "exec": [
+              "pm.test(\"Buscar usuários - Status 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"Quantidade existe\", () => {",
+              "  pm.expect(json.quantidade).to.exist;",
+              "});",
+              "",
+              "pm.test(\"Quantidade é número\", () => {",
+              "  pm.expect(json.quantidade).to.be.a(\"number\");",
+              "});",
+              "",
+              "pm.test(\"Lista de usuários existe\", () => {",
+              "  pm.expect(json.usuarios).to.exist;",
+              "});",
+              "",
+              "pm.test(\"Usuarios é array\", () => {",
+              "  pm.expect(json.usuarios).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Quantidade confere com total retornado\", () => {",
+              "  pm.expect(json.usuarios.length).to.eql(json.quantidade);",
+              "});",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "id": "e40f497b-7cda-48d3-a884-37ada8754c63",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseURL}}/usuarios",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "usuarios"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "find-users-by-id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "id": "b29cae3b-2f95-4834-90e0-65c1cb31c175",
+            "exec": [
+              "pm.test(\"Buscar usuário por ID - Status 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"Contrato: campos obrigatórios\", () => {",
+              "  pm.expect(json).to.have.property(\"_id\");",
+              "  pm.expect(json).to.have.property(\"nome\");",
+              "  pm.expect(json).to.have.property(\"email\");",
+              "  pm.expect(json).to.have.property(\"password\");",
+              "  pm.expect(json).to.have.property(\"administrador\");",
+              "});",
+              "",
+              "pm.test(\"ID retornado confere com o solicitado\", () => {",
+              "  pm.expect(json._id).to.eql(pm.environment.get(\"userId\"));",
+              "});",
+              "",
+              "pm.test(\"Tipos básicos ok\", () => {",
+              "  pm.expect(json.nome).to.be.a(\"string\");",
+              "  pm.expect(json.email).to.be.a(\"string\");",
+              "  pm.expect(json._id).to.be.a(\"string\");",
+              "});",
+              "",
+              "pm.test(\"Email em formato válido\", () => {",
+              "  const regex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;",
+              "  pm.expect(regex.test(json.email)).to.be.true;",
+              "});",
+              "",
+              "// Se você salvou emailCriado no POST /usuarios",
+              "const emailCriado = pm.environment.get(\"emailCriado\");",
+              "if (emailCriado) {",
+              "  pm.test(\"Email confere com usuário criado\", () => {",
+              "    pm.expect(json.email).to.eql(emailCriado);",
+              "  });",
+              "}",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "id": "0f6c25f0-6c1a-418f-85e9-815c1abb5548",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/usuarios/{{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "usuarios",
+            "{{userId}}"
+          ],
+          "query": [
+            {
+              "key": "",
+              "value": "",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete-users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "id": "1249ef81-a956-4590-a30e-fe672af417f4",
+            "exec": [
+              "const status = pm.response.code;",
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"DELETE - Status deve ser 200 ou 400\", () => {",
+              "  pm.expect(status).to.be.oneOf([200, 400]);",
+              "});",
+              "",
+              "if (status === 200) {",
+              "  pm.test(\"Mensagem de sucesso/nenhuma exclusão\", () => {",
+              "    pm.expect(json.message).to.exist;",
+              "    pm.expect(json.message).to.be.oneOf([",
+              "      \"Registro excluído com sucesso\",",
+              "      \"Nenhum registro excluído\",",
+              "      \"Registro excluído com sucesso | Nenhum registro excluído\"",
+              "    ]);",
+              "  });",
+              "",
+              "  ",
+              "  pm.environment.set(\"userDeleted\", \"true\");",
+              "}",
+              "",
+              "if (status === 400) {",
+              "  pm.test(\"Regra: não pode excluir usuário com carrinho\", () => {",
+              "    pm.expect(json.message).to.exist;",
+              "    pm.expect(json.message).to.include(\"Não é permitido excluir usuário com carrinho\");",
+              "  });",
+              "",
+              "  pm.test(\"Retorna idCarrinho\", () => {",
+              "    pm.expect(json.idCarrinho).to.exist;",
+              "    pm.expect(json.idCarrinho).to.be.a(\"string\");",
+              "  });",
+              "",
+              "  pm.environment.set(\"idCarrinho\", json.idCarrinho);",
+              "}",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "id": "bbc289b4-b6d9-496e-a412-1c1595d4f2c2",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseURL}}/usuarios/Z9yAiUjV0cch0qL",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "usuarios",
+            "Z9yAiUjV0cch0qL"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "edit-users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "id": "dc9e0d52-00e8-4264-8c44-c6069909589d",
+            "exec": [
+              "const status = pm.response.code;",
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"PUT - Status esperado (200, 201 ou 400)\", () => {",
+              "  pm.expect(status).to.be.oneOf([200, 201, 400]);",
+              "});",
+              "",
+              "if (status === 200) {",
+              "  pm.test(\"Registro alterado com sucesso\", () => {",
+              "    pm.expect(json.message).to.eql(\"Registro alterado com sucesso\");",
+              "  });",
+              "}",
+              "",
+              "if (status === 201) {",
+              "  pm.test(\"Cadastro realizado com sucesso (criou novo)\", () => {",
+              "    pm.expect(json.message).to.eql(\"Cadastro realizado com sucesso\");",
+              "    pm.expect(json._id).to.exist;",
+              "  });",
+              "",
+              "  pm.environment.set(\"userId\", json._id);",
+              "}",
+              "",
+              "if (status === 400) {",
+              "  pm.test(\"E-mail já cadastrado\", () => {",
+              "    pm.expect(json.message).to.eql(\"Este email já está sendo usado\");",
+              "  });",
+              "}",
+              "",
+              "pm.test(\"GET após PUT - Status 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const user = pm.response.json();",
+              "",
+              "const emailAtualizado = pm.environment.get(\"emailAtualizado\");",
+              "if (emailAtualizado) {",
+              "  pm.test(\"Email atualizado confere\", () => {",
+              "    pm.expect(user.email).to.eql(emailAtualizado);",
+              "  });",
+              "}",
+              "",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "id": "4413b87c-1d52-4fe8-b861-b999e87ad83c",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Fulanoooo da Silva\",\n  \"email\": \"beltrano131313@qa.com.br\",\n  \"password\": \"teste\",\n  \"administrador\": \"true\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/usuarios/0uxuPY0cbmQhpEz1",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "usuarios",
+            "0uxuPY0cbmQhpEz1"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

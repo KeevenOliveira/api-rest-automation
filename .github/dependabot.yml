@@ -1,0 +1,18 @@
+# =============================================================================
+# Dependabot — atualização de GitHub Actions
+# =============================================================================
+# Atualiza as actions usadas nos workflows (checkout, setup-node, upload-artifact)
+# com pull requests semanais.
+# =============================================================================
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "chore(ci)"
